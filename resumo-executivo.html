@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rede de Cafeterias — Resumo Executivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #1E1712;
+    --panel: #2A2019;
+    --panel-2: #241B15;
+    --line: #3D2F24;
+    --cream: #F2E9DC;
+    --cream-dim: #C9BBA8;
+    --muted: #8F8072;
+    --coffee: #A9724F;
+    --coffee-light: #D9A876;
+    --confirm: #6FA98A;
+    --confirm-bg: rgba(111,169,138,0.12);
+    --refute: #C46A5A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, rgba(169,114,79,0.10), transparent 45%),
+                       radial-gradient(circle at 90% 15%, rgba(217,168,118,0.06), transparent 40%);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:60px 28px 100px;}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--coffee-light);
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:38px;
+    line-height:1.12;
+    margin:0 0 14px;
+    color:var(--cream);
+  }
+  .lede{color:var(--cream-dim); font-size:16px; max-width:680px; margin:0 0 40px; padding-bottom:36px; border-bottom:1px solid var(--line);}
+
+  /* Executive summary */
+  .exec-box{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:32px 34px;
+    margin-bottom:56px;
+  }
+  .exec-box h2{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--coffee-light);
+    margin:0 0 20px;
+  }
+  .exec-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:18px;}
+  .exec-list li{display:flex; gap:16px;}
+  .exec-num{
+    font-family:'Fraunces',serif;
+    font-size:22px;
+    color:var(--confirm);
+    flex-shrink:0;
+    width:30px;
+  }
+  .exec-list p{margin:0; font-size:15.5px; color:var(--cream);}
+  .exec-list b{color:var(--coffee-light);}
+
+  /* Theme sections */
+  .theme{
+    margin-bottom:58px;
+    padding-top:6px;
+  }
+  .theme-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .theme h2{
+    font-family:'Fraunces',serif;
+    font-size:27px;
+    font-weight:600;
+    margin:0 0 18px;
+    color:var(--cream);
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+  }
+
+  .insight-block{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:4px solid var(--confirm);
+    border-radius:12px;
+    padding:22px 24px;
+    margin-bottom:20px;
+  }
+  .insight-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--confirm);
+    margin-bottom:8px;
+  }
+  .insight-block p{margin:0; font-size:16px; color:var(--cream); font-weight:500;}
+
+  .support-grid{
+    display:grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap:24px;
+    align-items:center;
+    margin-bottom:20px;
+  }
+  .support-data ul{margin:0; padding-left:18px; color:var(--cream-dim); font-size:14.5px;}
+  .support-data li{margin-bottom:9px;}
+  .support-data b{color:var(--cream);}
+  .chart-box{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px;
+    height:190px;
+    position:relative;
+  }
+
+  .reco{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 22px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .reco .icon{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--bg);
+    background:var(--coffee-light);
+    padding:5px 11px;
+    border-radius:8px;
+    flex-shrink:0;
+    margin-top:2px;
+    white-space:nowrap;
+  }
+  .reco p{margin:0; font-size:14.5px; color:var(--cream-dim);}
+  .reco p b{color:var(--cream);}
+
+  .limitacao{
+    margin-top:52px;
+    padding:20px 24px;
+    background:var(--panel-2);
+    border:1px dashed var(--line);
+    border-radius:12px;
+    font-size:13.5px;
+    color:var(--muted);
+  }
+  .limitacao b{color:var(--cream-dim);}
+
+  footer{
+    margin-top:56px;
+    padding-top:24px;
+    border-top:1px solid var(--line);
+    color:var(--muted);
+    font-size:13px;
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  @media (max-width: 760px){
+    .support-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Documento executivo · Rede de Cafeterias · Jan–Jun 2023</div>
+  <h1>O que os dados mostram sobre o crescimento da rede</h1>
+  <p class="lede">Consolidação das hipóteses testadas, organizada por tema para o Gerente de Operações. Cada seção traz o achado principal, os números que o sustentam e uma ação recomendada.</p>
+
+  <!-- RESUMO EXECUTIVO -->
+  <div class="exec-box">
+    <h2>Resumo executivo</h2>
+    <ul class="exec-list">
+      <li>
+        <div class="exec-num">01</div>
+        <p>O faturamento <b>dobrou no semestre (+104%)</b>, mas isso aconteceu porque a rede atendeu mais gente — não porque cada cliente passou a gastar mais. O valor médio gasto por venda ficou praticamente parado.</p>
+      </li>
+      <li>
+        <div class="exec-num">02</div>
+        <p>Quase <b>metade de todo o crescimento acontece entre 7h e 10h da manhã</b>. Esse horário é, disparado, o ponto mais crítico de capacidade da operação.</p>
+      </li>
+      <li>
+        <div class="exec-num">03</div>
+        <p>As <b>3 lojas cresceram praticamente no mesmo ritmo</b> e não há diferença relevante entre dias da semana — o crescimento é um fenômeno de rede, não de uma loja ou de um dia específico.</p>
+      </li>
+      <li>
+        <div class="exec-num">04</div>
+        <p><b>Café e chá, juntos, explicam dois terços de todo o crescimento.</b> O restante do cardápio teve participação secundária no resultado.</p>
+      </li>
+    </ul>
+  </div>
+
+  <!-- TEMA 1: TENDÊNCIA DE CRESCIMENTO -->
+  <div class="theme">
+    <div class="theme-tag">Tema 1</div>
+    <h2>Tendência de crescimento</h2>
+
+    <div class="insight-block">
+      <div class="insight-label">Insight principal</div>
+      <p>O crescimento é puxado inteiramente por mais vendas acontecendo — não por cada cliente gastando mais. E parte do salto observado é efeito de um mês de fevereiro atipicamente fraco, não uma reta de crescimento constante.</p>
+    </div>
+
+    <div class="support-grid">
+      <div class="support-data">
+        <ul>
+          <li>Faturamento cresceu <b>+103,8%</b> entre janeiro e junho; o número de vendas cresceu <b>+104,2%</b> — praticamente na mesma proporção.</li>
+          <li>O valor médio gasto por venda ficou estável: variou de <b>R$ 4,72 para R$ 4,71</b> no período.</li>
+          <li>Fevereiro caiu <b>-6,8%</b> em relação a janeiro — um recuo pontual que, se não isolado, mistura sazonalidade com tendência real.</li>
+        </ul>
+      </div>
+      <div class="chart-box"><canvas id="chartTema1"></canvas></div>
+    </div>
+
+    <div class="reco">
+      <span class="icon">Ação</span>
+      <p>Planeje capacidade (equipe, insumos, equipamento) com base em <b>projeção de número de vendas</b>, não em metas de ticket médio — essa alavanca já se mostrou estável e não deve ser o foco de investimento agora.</p>
+    </div>
+  </div>
+
+  <!-- TEMA 2: PADRÕES TEMPORAIS -->
+  <div class="theme">
+    <div class="theme-tag">Tema 2</div>
+    <h2>Padrões temporais</h2>
+
+    <div class="insight-block">
+      <div class="insight-label">Insight principal</div>
+      <p>Existe um horário de pico muito concentrado logo pela manhã. Já o dia da semana — incluindo fim de semana — praticamente não muda o padrão de vendas.</p>
+    </div>
+
+    <div class="support-grid">
+      <div class="support-data">
+        <ul>
+          <li>Entre 7h e 10h — só 4 das 15 horas de funcionamento — a rede fatura <b>45,8% de tudo</b> que fatura no dia.</li>
+          <li>Esse mesmo horário responde por <b>47,2%</b> de todo o crescimento do semestre.</li>
+          <li>O faturamento por dia da semana varia menos de <b>5%</b> entre o melhor e o pior dia — sem padrão de fim de semana.</li>
+        </ul>
+      </div>
+      <div class="chart-box"><canvas id="chartTema2"></canvas></div>
+    </div>
+
+    <div class="reco">
+      <span class="icon">Ação</span>
+      <p>Reforce equipe e tempo de preparo especificamente na <b>janela das 7h–10h</b>. Não é necessário criar escalas diferentes por dia da semana — o padrão de consumo é o mesmo todos os dias.</p>
+    </div>
+  </div>
+
+  <!-- TEMA 3: PERFORMANCE POR LOJA -->
+  <div class="theme">
+    <div class="theme-tag">Tema 3</div>
+    <h2>Performance por loja</h2>
+
+    <div class="insight-block">
+      <div class="insight-label">Insight principal</div>
+      <p>Nenhuma das 3 lojas se destaca ou fica para trás — nem em crescimento, nem em mix de produto vendido. A pequena diferença de valor médio por venda entre lojas não se explica pelo que cada uma vende.</p>
+    </div>
+
+    <div class="support-grid">
+      <div class="support-data">
+        <ul>
+          <li>As 3 lojas cresceram entre <b>101,7% e 105,1%</b> — uma diferença mínima, sem loja destoante.</li>
+          <li>Cada loja contribuiu com cerca de <b>um terço (32,7% a 34,4%)</b> do crescimento total da rede.</li>
+          <li>O que cada loja vende é quase idêntico entre elas (café ~38,6% do faturamento em todas) — isso não explica por que uma loja tem valor médio de venda um pouco maior que outra.</li>
+        </ul>
+      </div>
+      <div class="chart-box"><canvas id="chartTema3"></canvas></div>
+    </div>
+
+    <div class="reco">
+      <span class="icon">Ação</span>
+      <p>Teste novas ações operacionais <b>simultaneamente nas 3 lojas</b>, já que performam de forma parecida — não faz sentido pilotar em uma loja só esperando achar "a loja problema". A diferença de valor médio por venda entre lojas merece investigação à parte (ex: perfil do público), fora do que esta base consegue explicar.</p>
+    </div>
+  </div>
+
+  <!-- TEMA 4: MIX DE CATEGORIAS -->
+  <div class="theme">
+    <div class="theme-tag">Tema 4</div>
+    <h2>Mix de categorias e produtos</h2>
+
+    <div class="insight-block">
+      <div class="insight-label">Insight principal</div>
+      <p>Café e chá concentram a maior parte do crescimento — o restante do cardápio contribui pouco. E dentro do próprio produto, o tamanho vendido tem forte efeito no valor da venda, com espaço claro de melhoria.</p>
+    </div>
+
+    <div class="support-grid">
+      <div class="support-data">
+        <ul>
+          <li>Café e chá somados explicam <b>67,4%</b> de todo o crescimento em reais da rede.</li>
+          <li>Categorias pequenas do cardápio (grãos, chocolate embalado, produtos de marca) não mostram um padrão consistente de alta performance — a maioria cresceu abaixo da média da rede.</li>
+          <li>O preço do tamanho Grande é <b>60% maior</b> que o Pequeno, e ainda assim só <b>15%</b> dos clientes escolhem o tamanho Pequeno.</li>
+        </ul>
+      </div>
+      <div class="chart-box"><canvas id="chartTema4"></canvas></div>
+    </div>
+
+    <div class="reco">
+      <span class="icon">Ação</span>
+      <p>Concentre esforço de estoque, treinamento e disponibilidade em <b>café e chá</b> — é onde o resultado mais responde. No caixa, padronize a sugestão de tamanho maior para o público que ainda pede o tamanho Pequeno; é upsell de baixo esforço com efeito direto no valor da venda.</p>
+    </div>
+  </div>
+
+  <div class="limitacao">
+    <b>Limitação a considerar:</b> a base cobre apenas 6 meses (jan–jun/2023). Não é possível confirmar se o crescimento observado é uma tendência estrutural do negócio ou um efeito sazonal que se repete todo ano — isso só pode ser respondido com dados do mesmo período em outros anos.
+  </div>
+
+  <footer>
+    <span>Resumo executivo · Rede de Cafeterias · Jan–Jun 2023</span>
+    <span>Baseado no teste de 9 hipóteses analíticas</span>
+  </footer>
+
+</div>
+
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#C9BBA8';
+Chart.defaults.borderColor = '#3D2F24';
+const COFFEE = '#A9724F';
+const COFFEE_L = '#D9A876';
+const CONFIRM = '#6FA98A';
+const REFUTE = '#C46A5A';
+const GRID = { color:'#3D2F24' };
+
+// Tema 1: faturamento vs ticket
+new Chart(document.getElementById('chartTema1'), {
+  data:{ labels:['Jan','Fev','Mar','Abr','Mai','Jun'],
+    datasets:[
+      {type:'bar', label:'Faturamento', data:[81677.74,76145.19,98834.68,118941.08,156727.76,166485.88], backgroundColor: ['Jan','Fev','Mar','Abr','Mai','Jun'].map(m=> m==='Fev'?REFUTE:COFFEE), yAxisID:'y', borderRadius:4},
+      {type:'line', label:'Ticket médio', data:[4.717,4.655,4.656,4.695,4.675,4.709], borderColor:COFFEE_L, backgroundColor:COFFEE_L, yAxisID:'y1', tension:.3, pointRadius:3}
+    ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:9,font:{size:10}}}},
+    scales:{y:{position:'left',grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, y1:{position:'right', grid:{display:false}, min:0,max:6, ticks:{callback:v=>'R$'+v}}}}
+});
+
+// Tema 2: faturamento por hora
+new Chart(document.getElementById('chartTema2'), {
+  type:'bar',
+  data:{ labels:['6h','7h','8h','9h','10h','11h','12h','13h','14h','15h','16h','17h','18h','19h','20h'],
+    datasets:[{label:'Faturamento', data:[21900,63526,82700,85170,88673,46319,40193,40367,41305,41733,41123,40134,34286,28447,2936],
+      backgroundColor:['6','7','8','9','10','11','12','13','14','15','16','17','18','19','20'].map(h=> (h>='7'&&h<='10')?CONFIRM:'rgba(201,187,168,0.25)'), borderRadius:3}] },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}, ticks:{font:{size:9}}}}}
+});
+
+// Tema 3: crescimento por loja
+new Chart(document.getElementById('chartTema3'), {
+  type:'bar',
+  data:{ labels:['Astoria',"Hell's Kitchen",'Lower Manhattan'],
+    datasets:[{label:'Crescimento %', data:[101.7,104.7,105.1], backgroundColor:[COFFEE_L,CONFIRM,COFFEE], borderRadius:6}] },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{grid:GRID, min:90, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}}}}
+});
+
+// Tema 4: contribuição por categoria
+new Chart(document.getElementById('chartTema4'), {
+  type:'bar',
+  data:{ labels:['Café','Chá','Padaria','Chocolate\nquente','Outras'],
+    datasets:[{label:'Contribuição %', data:[39.5,27.9,11.5,10.3,10.8], backgroundColor:['#6FA98A','#6FA98A','rgba(201,187,168,0.3)','rgba(201,187,168,0.3)','rgba(201,187,168,0.3)'], borderRadius:5}] },
+  options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>v+'%'}}, y:{grid:{display:false}, ticks:{font:{size:10.5}}}}}
+});
+</script>
+</body>
+</html>

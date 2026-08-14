@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rede de Cafeterias — Teste de Hipóteses (Etapa 4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #1E1712;
+    --panel: #2A2019;
+    --panel-2: #241B15;
+    --line: #3D2F24;
+    --cream: #F2E9DC;
+    --cream-dim: #C9BBA8;
+    --muted: #8F8072;
+    --coffee: #A9724F;
+    --coffee-light: #D9A876;
+    --confirm: #6FA98A;
+    --confirm-bg: rgba(111,169,138,0.12);
+    --partial: #D9A54A;
+    --partial-bg: rgba(217,165,74,0.12);
+    --refute: #C46A5A;
+    --refute-bg: rgba(196,106,90,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, rgba(169,114,79,0.10), transparent 45%),
+                       radial-gradient(circle at 90% 15%, rgba(217,168,118,0.06), transparent 40%);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:56px 28px 100px;}
+
+  header.hero{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap:40px;
+    align-items:end;
+    padding-bottom:36px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:44px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--coffee-light);
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:44px;
+    line-height:1.08;
+    margin:0 0 14px;
+    color:var(--cream);
+  }
+  .hero p{color:var(--cream-dim); font-size:15.5px; max-width:520px; margin:0;}
+  .hero-stats{display:flex; flex-direction:column; gap:14px; align-items:flex-end;}
+  .verdict-legend{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    padding:6px 12px;
+    border-radius:100px;
+    display:flex; align-items:center; gap:7px;
+    border:1px solid var(--line);
+    color:var(--cream-dim);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;}
+
+  .scorecard{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:16px;
+    margin-bottom:56px;
+  }
+  .score{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+  .score .n{font-family:'Fraunces',serif; font-size:34px; font-weight:600;}
+  .score .l{font-size:12.5px; color:var(--muted); margin-top:4px;}
+  .score.c .n{color:var(--confirm);}
+  .score.p .n{color:var(--partial);}
+  .score.r .n{color:var(--refute);}
+
+  .hgroup-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--coffee-light);
+    margin:56px 0 18px;
+    padding-top:8px;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:28px 30px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+  }
+  .card.confirmada::before{background:var(--confirm);}
+  .card.parcial::before{background:var(--partial);}
+  .card.refutada::before{background:var(--refute);}
+
+  .card-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:20px;
+    margin-bottom:6px;
+  }
+  .htag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:.05em;
+  }
+  .card h2{
+    font-family:'Fraunces',serif;
+    font-size:21px;
+    font-weight:600;
+    margin:4px 0 0;
+    color:var(--cream);
+    max-width:640px;
+  }
+  .verdict-badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    padding:7px 14px;
+    border-radius:8px;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .confirmada .verdict-badge{background:var(--confirm-bg); color:var(--confirm); border:1px solid rgba(111,169,138,0.35);}
+  .parcial .verdict-badge{background:var(--partial-bg); color:var(--partial); border:1px solid rgba(217,165,74,0.35);}
+  .refutada .verdict-badge{background:var(--refute-bg); color:var(--refute); border:1px solid rgba(196,106,90,0.35);}
+
+  .card-body{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:28px;
+    margin-top:20px;
+    align-items:center;
+  }
+  .card-body.wide{grid-template-columns: 1.1fr 1fr;}
+  .chart-box{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px;
+    height:260px;
+    position:relative;
+  }
+  .text-col p{color:var(--cream-dim); font-size:14.5px; margin:0 0 12px;}
+  .text-col .logic-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .conclusion{
+    margin-top:16px;
+    padding:14px 16px;
+    background:var(--panel-2);
+    border-radius:10px;
+    border:1px solid var(--line);
+    font-size:14px;
+    color:var(--cream);
+  }
+  .conclusion b{color:var(--coffee-light);}
+
+  footer{
+    margin-top:60px;
+    padding-top:24px;
+    border-top:1px solid var(--line);
+    color:var(--muted);
+    font-size:13px;
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  @media (max-width: 860px){
+    header.hero{grid-template-columns:1fr; gap:24px;}
+    .hero-stats{align-items:flex-start;}
+    .verdict-legend{justify-content:flex-start;}
+    .scorecard{grid-template-columns:1fr;}
+    .card-body, .card-body.wide{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Etapa 4 · Análise de dados — Rede de Cafeterias</div>
+      <h1>Testando as 9 hipóteses de crescimento</h1>
+      <p>Jan–Jun/2023 · 3 lojas (Astoria, Hell's Kitchen, Lower Manhattan) · 149.116 itens vendidos. Cada bloco abaixo mostra o dado, o gráfico e o veredicto — pronto para embasar a Etapa 5 (insights).</p>
+    </div>
+    <div class="hero-stats">
+      <div class="verdict-legend">
+        <span class="pill"><span class="dot" style="background:var(--confirm)"></span> Confirmada</span>
+        <span class="pill"><span class="dot" style="background:var(--partial)"></span> Parcialmente confirmada</span>
+        <span class="pill"><span class="dot" style="background:var(--refute)"></span> Refutada</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="scorecard">
+    <div class="score c"><div class="n">5</div><div class="l">hipóteses confirmadas — de 9 testadas</div></div>
+    <div class="score p"><div class="n">2</div><div class="l">parcialmente confirmadas</div></div>
+    <div class="score r"><div class="n">2</div><div class="l">refutadas</div></div>
+  </div>
+
+  <div class="hgroup-title">Bloco 1 — Crescimento: volume vs. ticket médio</div>
+
+  <!-- H1 -->
+  <div class="card confirmada">
+    <div class="card-head">
+      <div><span class="htag">H1</span><h2>O crescimento é puxado por mais transações, não por ticket médio maior</h2></div>
+      <div class="verdict-badge">Confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH1"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>Entre janeiro e junho, o faturamento subiu <b style="color:var(--cream)">+103,8%</b> e o número de transações subiu <b style="color:var(--cream)">+104,2%</b> — praticamente na mesma proporção. Já o ticket médio ficou estável, variando de R$ 4,72 para R$ 4,71 (<b style="color:var(--cream)">-0,2%</b>) no período.</p>
+        <div class="conclusion">O crescimento é <b>100% explicado por mais clientes/transações</b>, não por venda maior por cliente. Para o Gerente de Operações, a alavanca relevante é capacidade de atendimento (fila, tempo de preparo, equipe), não upsell.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- H2 -->
+  <div class="card parcial">
+    <div class="card-head">
+      <div><span class="htag">H2</span><h2>O crescimento observado é sazonal, não uma tendência estrutural de negócio</h2></div>
+      <div class="verdict-badge">Parcialmente confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH2"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>O faturamento cai de jan (R$ 81,7k) para fev (R$ 76,1k) e depois sobe de forma acelerada até jun (R$ 166,5k). A curva não é uma linha reta — tem uma inflexão em março, coerente com efeito de estação (aproximação do verão no hemisfério norte).</p>
+        <div class="conclusion">O padrão é <b>consistente com sazonalidade</b>, mas com apenas 6 meses e sem dado do mesmo período no ano anterior, <b>não é possível confirmar</b> se é sazonalidade pura ou tendência estrutural de crescimento. Fica como limitação a comunicar ao Gerente.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hgroup-title">Bloco 2 — Mix de produto como alavanca</div>
+
+  <!-- H3 -->
+  <div class="card confirmada">
+    <div class="card-head">
+      <div><span class="htag">H3</span><h2>Coffee e Tea explicam a maior parte do crescimento total</h2></div>
+      <div class="verdict-badge">Confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH3"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>Do crescimento total em R$ entre jan e jun (~R$ 84,8k de aumento), Coffee sozinho contribuiu com R$ 33,5k e Tea com R$ 23,6k — juntos, <b style="color:var(--cream)">67,4%</b> de todo o crescimento em reais da rede.</p>
+        <div class="conclusion">Confirmada: <b>Coffee e Tea são as alavancas dominantes</b> do crescimento — qualquer ação de melhoria de operação ou disponibilidade nessas duas categorias tem efeito desproporcional no resultado.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- H4 -->
+  <div class="card parcial">
+    <div class="card-head">
+      <div><span class="htag">H4</span><h2>Categorias pequenas têm alto crescimento % e podem virar alavancas se escaladas</h2></div>
+      <div class="verdict-badge">Parcialmente confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH4"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>Loose Tea cresceu <b style="color:var(--cream)">+114,1%</b> — acima da média da rede (+103,8%). Mas Coffee beans (+89%), Branded (+80,6%) e Packaged Chocolate (+90,1%) cresceram <i>abaixo</i> da média, mesmo sendo pequenas.</p>
+        <div class="conclusion">Apenas <b>Loose Tea</b> confirma o padrão esperado — mas sua contribuição em R$ é irrelevante (R$ 1,5k de R$ 84,8k). As demais categorias pequenas não sustentam a hipótese: ser pequena não implica crescer rápido.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hgroup-title">Bloco 3 — Desempenho por loja</div>
+
+  <!-- H5 -->
+  <div class="card confirmada">
+    <div class="card-head">
+      <div><span class="htag">H5</span><h2>O crescimento é da rede como um todo, não puxado por uma loja específica</h2></div>
+      <div class="verdict-badge">Confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH5"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>As 3 lojas crescem em ritmo quase idêntico entre jan e jun: Astoria +101,7%, Hell's Kitchen +104,7%, Lower Manhattan +105,1%. As curvas mensais praticamente se sobrepõem.</p>
+        <div class="conclusion">Confirmada: não há uma loja "puxando" o resultado. O crescimento é um <b>fenômeno de rede</b> — faz sentido investigar causas comuns (sazonalidade, ação de marketing geral) em vez de fator local de uma unidade.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- H6 -->
+  <div class="card refutada">
+    <div class="card-head">
+      <div><span class="htag">H6</span><h2>Lojas têm mix de produto diferente, o que explica diferença de ticket médio</h2></div>
+      <div class="verdict-badge">Refutada</div>
+    </div>
+    <div class="card-body wide">
+      <div class="chart-box"><canvas id="chartH6"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>O mix de categoria é quase idêntico nas 3 lojas (Coffee ~38,6-38,7%, Tea ~27,4-29,2% em todas). O ticket médio varia pouco (R$ 4,59 a R$ 4,81) e <b>não segue</b> a lógica esperada: Hell's Kitchen tem mais Coffee beans (item caro) que as outras, mas tem ticket médio intermediário — Lower Manhattan, com menos Coffee beans, tem o maior ticket.</p>
+        <div class="conclusion">Refutada: as diferenças de mix entre lojas são <b>pequenas demais e inconsistentes</b> para explicar a diferença de ticket médio. A causa está em outro fator não capturado nesta base (ex: comportamento do público local).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hgroup-title">Bloco 4 — Padrões temporais (dia e hora)</div>
+
+  <!-- H7 -->
+  <div class="card confirmada">
+    <div class="card-head">
+      <div><span class="htag">H7</span><h2>Existem horários de pico que concentram desproporcionalmente o faturamento</h2></div>
+      <div class="verdict-badge">Confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH7"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>Entre 7h e 10h (4 das 15 horas de operação) a rede fatura <b style="color:var(--cream)">R$ 320k — 45,8%</b> de todo o faturamento do período. Depois das 11h o faturamento cai para menos da metade do pico e se mantém estável até as 19h.</p>
+        <div class="conclusion">Confirmada: há um <b>pico claro de manhã (7h-10h)</b>. É a alavanca operacional mais concreta encontrada — vale revisar dimensionamento de equipe e tempo de preparo nesse intervalo.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- H8 -->
+  <div class="card refutada">
+    <div class="card-head">
+      <div><span class="htag">H8</span><h2>Finais de semana têm padrão de venda diferente de dias úteis</h2></div>
+      <div class="verdict-badge">Refutada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH8"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>O faturamento diário varia pouco entre os 7 dias da semana (R$ 96,9k a R$ 101,7k) e o mix de categoria em dia útil vs. fim de semana é quase idêntico (maior diferença: Tea 28,2% vs. 27,9%).</p>
+        <div class="conclusion">Refutada: <b>não há efeito de dia da semana</b> relevante nesta base — nem em volume, nem em mix de produto. O padrão de consumo é estável ao longo da semana.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hgroup-title">Bloco 5 — Tamanho do produto e ticket</div>
+
+  <!-- H9 -->
+  <div class="card confirmada">
+    <div class="card-head">
+      <div><span class="htag">H9</span><h2>Tamanhos maiores têm ticket por item maior — oportunidade de upsell</h2></div>
+      <div class="verdict-badge">Confirmada</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="chartH9"></canvas></div>
+      <div class="text-col">
+        <div class="logic-label">O que os dados mostram</div>
+        <p>Preço médio sobe de forma clara por tamanho: Small R$ 2,17 → Regular R$ 2,85 → Large R$ 3,47 (+60% do menor ao maior). Em Coffee especificamente, Large custa R$ 3,51 vs. R$ 2,17 no Small. Clientes já preferem tamanhos maiores: só 15% das escolhas são Small.</p>
+        <div class="conclusion">Confirmada: a escada de preço por tamanho é <b>real e relevante</b>. Como a maioria já compra Regular/Large, o espaço de upsell está em migrar quem ainda compra Small.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Etapa 4 — Análise de dados · Rede de Cafeterias · Jan–Jun 2023</span>
+    <span>Próximo passo: Etapa 5 — Identificação de insights</span>
+  </footer>
+
+</div>
+
+<script>
+const DATA = {"h1_h2_monthly": [{"Month": 1, "Month Name": "January", "faturamento": 81677.74, "transacoes": 17314, "ticket_medio": 4.7174390666512656}, {"Month": 2, "Month Name": "February", "faturamento": 76145.19, "transacoes": 16359, "ticket_medio": 4.654635980194389}, {"Month": 3, "Month Name": "March", "faturamento": 98834.68, "transacoes": 21229, "ticket_medio": 4.655644637053087}, {"Month": 4, "Month Name": "April", "faturamento": 118941.08, "transacoes": 25335, "ticket_medio": 4.694733767515295}, {"Month": 5, "Month Name": "May", "faturamento": 156727.76, "transacoes": 33527, "ticket_medio": 4.674672950159573}, {"Month": 6, "Month Name": "June", "faturamento": 166485.88, "transacoes": 35352, "ticket_medio": 4.709376555781851}], "h3_cat_total": {"Coffee": 269952.45, "Tea": 196405.95, "Bakery": 82315.64, "Drinking Chocolate": 72416.0, "Coffee beans": 40085.25, "Branded": 13607.0, "Loose Tea": 11213.6, "Flavours": 8408.8, "Packaged Chocolate": 4407.64}, "h4_cat_growth_pct": {"Bakery": 101.9, "Branded": 80.6, "Coffee": 107.3, "Coffee beans": 89.0, "Drinking Chocolate": 105.2, "Flavours": 106.1, "Loose Tea": 114.1, "Packaged Chocolate": 90.1, "Tea": 104.4}, "h5_store_month": [{"Month": 1, "store_location": "Astoria", "total_bill_num": 27313.66}, {"Month": 1, "store_location": "Hell's Kitchen", "total_bill_num": 27820.65}, {"Month": 1, "store_location": "Lower Manhattan", "total_bill_num": 26543.43}, {"Month": 2, "store_location": "Astoria", "total_bill_num": 25105.34}, {"Month": 2, "store_location": "Hell's Kitchen", "total_bill_num": 25719.8}, {"Month": 2, "store_location": "Lower Manhattan", "total_bill_num": 25320.05}, {"Month": 3, "store_location": "Astoria", "total_bill_num": 32835.43}, {"Month": 3, "store_location": "Hell's Kitchen", "total_bill_num": 33110.57}, {"Month": 3, "store_location": "Lower Manhattan", "total_bill_num": 32888.68}, {"Month": 4, "store_location": "Astoria", "total_bill_num": 39477.61}, {"Month": 4, "store_location": "Hell's Kitchen", "total_bill_num": 40304.14}, {"Month": 4, "store_location": "Lower Manhattan", "total_bill_num": 39159.33}, {"Month": 5, "store_location": "Astoria", "total_bill_num": 52428.76}, {"Month": 5, "store_location": "Hell's Kitchen", "total_bill_num": 52598.93}, {"Month": 5, "store_location": "Lower Manhattan", "total_bill_num": 51700.07}, {"Month": 6, "store_location": "Astoria", "total_bill_num": 55083.11}, {"Month": 6, "store_location": "Hell's Kitchen", "total_bill_num": 56957.08}, {"Month": 6, "store_location": "Lower Manhattan", "total_bill_num": 54445.69}], "h6_store_cat_pct": {"Astoria": {"Bakery": 11.5, "Branded": 2.3, "Coffee": 38.6, "Coffee beans": 4.4, "Drinking Chocolate": 11.3, "Flavours": 0.8, "Loose Tea": 1.4, "Packaged Chocolate": 0.5, "Tea": 29.2}, "Hell's Kitchen": {"Bakery": 11.6, "Branded": 0.8, "Coffee": 38.6, "Coffee beans": 7.9, "Drinking Chocolate": 10.0, "Flavours": 1.2, "Loose Tea": 1.9, "Packaged Chocolate": 0.7, "Tea": 27.4}, "Lower Manhattan": {"Bakery": 12.3, "Branded": 2.7, "Coffee": 38.7, "Coffee beans": 4.9, "Drinking Chocolate": 9.8, "Flavours": 1.6, "Loose Tea": 1.5, "Packaged Chocolate": 0.7, "Tea": 27.8}}, "h6_store_ticket": {"Astoria": 4.59, "Hell's Kitchen": 4.66, "Lower Manhattan": 4.81}, "h7_hour": [{"Hour": 6, "faturamento": 21900.27}, {"Hour": 7, "faturamento": 63526.47}, {"Hour": 8, "faturamento": 82699.87}, {"Hour": 9, "faturamento": 85169.53}, {"Hour": 10, "faturamento": 88673.39}, {"Hour": 11, "faturamento": 46319.14}, {"Hour": 12, "faturamento": 40192.79}, {"Hour": 13, "faturamento": 40367.45}, {"Hour": 14, "faturamento": 41304.74}, {"Hour": 15, "faturamento": 41733.1}, {"Hour": 16, "faturamento": 41122.75}, {"Hour": 17, "faturamento": 40134.31}, {"Hour": 18, "faturamento": 34286.2}, {"Hour": 19, "faturamento": 28446.68}, {"Hour": 20, "faturamento": 2935.64}], "h8_day": [{"Day Name": "Monday", "faturamento": 101677.28}, {"Day Name": "Tuesday", "faturamento": 99455.94}, {"Day Name": "Wednesday", "faturamento": 100313.54}, {"Day Name": "Thursday", "faturamento": 100767.78}, {"Day Name": "Friday", "faturamento": 101373.0}, {"Day Name": "Saturday", "faturamento": 96894.48}, {"Day Name": "Sunday", "faturamento": 98330.31}], "h9_size_price_overall": {"Large": 3.47, "Regular": 2.85, "Small": 2.17}};
+
+// ---------- Chart.js global styling ----------
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#C9BBA8';
+Chart.defaults.borderColor = '#3D2F24';
+const CREAM = '#F2E9DC';
+const COFFEE = '#A9724F';
+const COFFEE_L = '#D9A876';
+const CONFIRM = '#6FA98A';
+const PARTIAL = '#D9A54A';
+const REFUTE = '#C46A5A';
+const GRID = { color:'#3D2F24' };
+
+function money(v){ return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:0, maximumFractionDigits:0}); }
+
+// H1: revenue vs transactions dual axis
+new Chart(document.getElementById('chartH1'), {
+  type:'bar',
+  data:{
+    labels:['Jan','Fev','Mar','Abr','Mai','Jun'],
+    datasets:[
+      {label:'Faturamento (R$)', data: DATA.h1_h2_monthly.map(d=>d.faturamento), backgroundColor:COFFEE, yAxisID:'y', order:2, borderRadius:4},
+      {label:'Ticket médio (R$)', data: DATA.h1_h2_monthly.map(d=>d.ticket_medio), type:'line', borderColor:COFFEE_L, backgroundColor:COFFEE_L, yAxisID:'y1', order:1, tension:.3, pointRadius:4}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:11}}}},
+    scales:{
+      y:{position:'left', grid:GRID, ticks:{callback:v=>(v/1000)+'k'}},
+      y1:{position:'right', grid:{display:false}, min:0, max:6, ticks:{callback:v=>'R$'+v}}
+    }
+  }
+});
+
+// H2: monthly revenue trend
+new Chart(document.getElementById('chartH2'), {
+  type:'line',
+  data:{
+    labels: DATA.h1_h2_monthly.map(d=>d['Month Name'].slice(0,3)),
+    datasets:[{label:'Faturamento', data: DATA.h1_h2_monthly.map(d=>d.faturamento), borderColor:PARTIAL, backgroundColor:'rgba(217,165,74,0.15)', fill:true, tension:.35, pointRadius:4, pointBackgroundColor:PARTIAL}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// H3: category contribution to absolute revenue (bar horizontal-ish) using total revenue
+const catOrder = Object.entries(DATA.h3_cat_total).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById('chartH3'), {
+  type:'bar',
+  data:{
+    labels: catOrder.map(c=>c[0]),
+    datasets:[{label:'Faturamento total', data: catOrder.map(c=>c[1]), backgroundColor: catOrder.map((c,i)=> i<2? CONFIRM : 'rgba(201,187,168,0.25)'), borderRadius:4}]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, y:{grid:{display:false}, ticks:{font:{size:10.5}}}}
+  }
+});
+
+// H4: growth % by category vs network average line
+const growthOrder = Object.entries(DATA.h4_cat_growth_pct).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById('chartH4'), {
+  type:'bar',
+  data:{
+    labels: growthOrder.map(c=>c[0]),
+    datasets:[{label:'Crescimento %', data: growthOrder.map(c=>c[1]), backgroundColor: growthOrder.map(c=> c[1] >= 103.8 ? CONFIRM : REFUTE), borderRadius:4}]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, annotation:{}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>v+'%'}}, y:{grid:{display:false}, ticks:{font:{size:10.5}}}}
+  }
+});
+
+// H5: store revenue by month, 3 lines
+const stores = ['Astoria',"Hell's Kitchen",'Lower Manhattan'];
+const storeColors = [COFFEE_L, CONFIRM, COFFEE];
+new Chart(document.getElementById('chartH5'), {
+  type:'line',
+  data:{
+    labels:['Jan','Fev','Mar','Abr','Mai','Jun'],
+    datasets: stores.map((s,i)=>({
+      label:s,
+      data: DATA.h5_store_month.filter(d=>d.store_location===s).map(d=>d.total_bill_num),
+      borderColor: storeColors[i], backgroundColor:storeColors[i], tension:.3, pointRadius:3, fill:false
+    }))
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:10,font:{size:10.5}}}}, scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// H6: stacked mix by store
+const cats6 = Object.keys(DATA.h6_store_cat_pct['Astoria']);
+const palette6 = ['#A9724F','#D9A876','#6FA98A','#D9A54A','#C46A5A','#8F8072','#5C4A3A','#7A9EA6','#B98D6F'];
+new Chart(document.getElementById('chartH6'), {
+  type:'bar',
+  data:{
+    labels: stores,
+    datasets: cats6.map((cat,i)=>({
+      label:cat,
+      data: stores.map(s=>DATA.h6_store_cat_pct[s][cat]),
+      backgroundColor: palette6[i], stack:'mix'
+    }))
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, indexAxis:'y',
+    plugins:{legend:{position:'bottom', labels:{boxWidth:9, font:{size:9.5}}}},
+    scales:{x:{stacked:true, grid:GRID, ticks:{callback:v=>v+'%'}}, y:{stacked:true, grid:{display:false}}}
+  }
+});
+
+// H7: hourly revenue
+new Chart(document.getElementById('chartH7'), {
+  type:'bar',
+  data:{
+    labels: DATA.h7_hour.map(d=>d.Hour+'h'),
+    datasets:[{label:'Faturamento', data: DATA.h7_hour.map(d=>d.faturamento), backgroundColor: DATA.h7_hour.map(d=> d.Hour>=7 && d.Hour<=10 ? CONFIRM : 'rgba(201,187,168,0.25)'), borderRadius:3}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}, ticks:{font:{size:9.5}}}}}
+});
+
+// H8: revenue by day of week
+new Chart(document.getElementById('chartH8'), {
+  type:'bar',
+  data:{
+    labels: DATA.h8_day.map(d=>d['Day Name'].slice(0,3)),
+    datasets:[{label:'Faturamento', data: DATA.h8_day.map(d=>d.faturamento), backgroundColor: REFUTE, borderRadius:4}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:GRID, min:80000, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// H9: price by size
+new Chart(document.getElementById('chartH9'), {
+  type:'bar',
+  data:{
+    labels:['Small','Regular','Large'],
+    datasets:[{label:'Preço médio (R$)', data:[DATA.h9_size_price_overall.Small, DATA.h9_size_price_overall.Regular, DATA.h9_size_price_overall.Large], backgroundColor:[COFFEE_L, COFFEE, CONFIRM], borderRadius:6}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:GRID, ticks:{callback:v=>'R$'+v}}, x:{grid:{display:false}}}}
+});
+</script>
+</body>
+</html>

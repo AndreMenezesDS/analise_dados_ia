@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rede de Cafeterias — Decomposição do Faturamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #1E1712;
+    --panel: #2A2019;
+    --panel-2: #241B15;
+    --line: #3D2F24;
+    --cream: #F2E9DC;
+    --cream-dim: #C9BBA8;
+    --muted: #8F8072;
+    --coffee: #A9724F;
+    --coffee-light: #D9A876;
+    --confirm: #6FA98A;
+    --confirm-bg: rgba(111,169,138,0.12);
+    --partial: #D9A54A;
+    --partial-bg: rgba(217,165,74,0.12);
+    --refute: #C46A5A;
+    --refute-bg: rgba(196,106,90,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, rgba(169,114,79,0.10), transparent 45%),
+                       radial-gradient(circle at 90% 15%, rgba(217,168,118,0.06), transparent 40%);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:56px 28px 100px;}
+
+  header.hero{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap:40px;
+    align-items:end;
+    padding-bottom:36px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:44px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--coffee-light);
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:44px;
+    line-height:1.08;
+    margin:0 0 14px;
+    color:var(--cream);
+  }
+  .hero p{color:var(--cream-dim); font-size:15.5px; max-width:540px; margin:0;}
+  .hero-stats{display:flex; flex-direction:column; gap:14px; align-items:flex-end;}
+  .toc{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    padding:6px 12px;
+    border-radius:100px;
+    border:1px solid var(--line);
+    color:var(--cream-dim);
+  }
+
+  .block-title{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    margin:64px 0 6px;
+  }
+  .block-num{
+    font-family:'Fraunces',serif;
+    font-size:15px;
+    color:var(--coffee-light);
+    border:1px solid var(--line);
+    border-radius:100px;
+    width:28px; height:28px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .block-title h2{
+    font-family:'Fraunces',serif;
+    font-size:26px;
+    font-weight:600;
+    margin:0;
+    color:var(--cream);
+  }
+  .block-sub{
+    color:var(--muted);
+    font-size:13.5px;
+    margin:0 0 24px 42px;
+  }
+
+  /* KPI row */
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:24px;
+  }
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+  .kpi .n{font-family:'Fraunces',serif; font-size:30px; font-weight:600; color:var(--cream);}
+  .kpi .n span{font-size:15px; color:var(--confirm); font-family:'IBM Plex Mono',monospace; margin-left:6px;}
+  .kpi .l{font-size:12px; color:var(--muted); margin-top:5px;}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 28px;
+    margin-bottom:20px;
+  }
+  .panel-grid2{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:26px;
+    align-items:center;
+  }
+  .panel h3{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    font-weight:600;
+    margin:0 0 4px;
+    color:var(--cream);
+  }
+  .panel .note{color:var(--cream-dim); font-size:13.5px; margin:0 0 16px;}
+  .chart-box{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px;
+    height:270px;
+    position:relative;
+  }
+  .chart-box.tall{height:320px;}
+  .callout{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:13.5px;
+    color:var(--cream-dim);
+    margin-top:14px;
+  }
+  .callout b{color:var(--coffee-light);}
+
+  /* Three parallel panels for block 3 */
+  .lever-grid{
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:18px;
+  }
+  .lever-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:22px 22px 24px;
+  }
+  .lever-card .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .lever-card h4{
+    font-family:'Fraunces',serif;
+    font-size:17px;
+    margin:6px 0 14px;
+    color:var(--cream);
+  }
+  .lever-card .chart-box{height:190px; padding:10px;}
+  .lever-headline{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:22px;
+    color:var(--confirm);
+    margin:14px 0 4px;
+  }
+  .lever-headline.neutral{color:var(--coffee-light);}
+  .lever-card .desc{font-size:12.8px; color:var(--cream-dim); margin:0;}
+
+  /* Block 4 opportunities */
+  .opp-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:18px;
+  }
+  .opp-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:4px solid var(--confirm);
+    border-radius:14px;
+    padding:22px 24px;
+    position:relative;
+  }
+  .opp-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;}
+  .opp-rank{
+    font-family:'Fraunces',serif;
+    font-size:28px;
+    color:var(--coffee-light);
+    line-height:1;
+  }
+  .opp-level{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    padding:5px 11px;
+    border-radius:8px;
+    background:var(--confirm-bg);
+    color:var(--confirm);
+    border:1px solid rgba(111,169,138,0.35);
+    white-space:nowrap;
+  }
+  .opp-card h4{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    margin:0 0 8px;
+    color:var(--cream);
+    max-width:90%;
+  }
+  .opp-card p{font-size:13.5px; color:var(--cream-dim); margin:0 0 10px;}
+  .opp-basis{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    letter-spacing:.03em;
+  }
+
+  footer{
+    margin-top:56px;
+    padding-top:24px;
+    border-top:1px solid var(--line);
+    color:var(--muted);
+    font-size:13px;
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  @media (max-width: 900px){
+    header.hero{grid-template-columns:1fr; gap:24px;}
+    .hero-stats{align-items:flex-start;}
+    .toc{justify-content:flex-start;}
+    .kpi-row{grid-template-columns:1fr 1fr;}
+    .panel-grid2{grid-template-columns:1fr;}
+    .lever-grid{grid-template-columns:1fr;}
+    .opp-grid{grid-template-columns:1fr;}
+    .block-sub{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Painel executivo · Rede de Cafeterias · Jan–Jun 2023</div>
+      <h1>Para onde foi o crescimento do faturamento</h1>
+      <p>Decomposição do resultado da rede em 4 blocos: visão geral, o que puxou o crescimento, quais dimensões (loja / horário / categoria) mais contribuíram, e o que fazer com isso.</p>
+    </div>
+    <div class="hero-stats">
+      <div class="toc">
+        <span class="pill">1 · Visão geral</span>
+        <span class="pill">2 · Decomposição</span>
+        <span class="pill">3 · Alavancas</span>
+        <span class="pill">4 · Oportunidades</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== BLOCO 1 ===================== -->
+  <div class="block-title"><div class="block-num">1</div><h2>Visão geral</h2></div>
+  <p class="block-sub">Evolução do faturamento, crescimento acumulado e KPIs de resumo do período.</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="n">R$ 699k<span>+104%</span></div><div class="l">Faturamento total Jan–Jun (vs. faturamento de Jan projetado no período)</div></div>
+    <div class="kpi"><div class="n">149.116</div><div class="l">Transações no período — 3 lojas</div></div>
+    <div class="kpi"><div class="n">R$ 4,69</div><div class="l">Ticket médio da rede (estável no período)</div></div>
+    <div class="kpi"><div class="n">Jun</div><div class="l">Melhor mês: R$ 166,5k faturados — 2x o faturamento de Jan</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-grid2">
+      <div>
+        <h3>Evolução mensal do faturamento</h3>
+        <p class="note">Faturamento sobe em quase todos os meses, com uma queda pontual em fevereiro.</p>
+        <div class="chart-box"><canvas id="chartVisaoMensal"></canvas></div>
+      </div>
+      <div>
+        <h3>Faturamento acumulado</h3>
+        <p class="note">Progressão acumulada Jan→Jun — mostra o ritmo de geração de caixa da rede.</p>
+        <div class="chart-box"><canvas id="chartVisaoAcumulado"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== BLOCO 2 ===================== -->
+  <div class="block-title"><div class="block-num">2</div><h2>Decomposição do crescimento</h2></div>
+  <p class="block-sub">O crescimento em R$ pode vir de mais clientes (volume) ou de clientes gastando mais (ticket). E fevereiro precisa ser normalizado antes de qualquer leitura de tendência.</p>
+
+  <div class="panel">
+    <div class="panel-grid2">
+      <div>
+        <h3>Volume vs. ticket médio</h3>
+        <p class="note">Faturamento (barras) cresceu <b style="color:var(--cream)">+103,8%</b> e transações (não mostrado, correlacionado) <b style="color:var(--cream)">+104,2%</b> — quase na mesma proporção do faturamento. Ticket médio (linha) ficou praticamente parado: <b style="color:var(--cream)">-0,2%</b> no período.</p>
+        <div class="chart-box"><canvas id="chartDecompVolumeTicket"></canvas></div>
+        <div class="callout">O crescimento é <b>100% explicado por volume</b> (mais transações), não por gasto maior por cliente. A alavanca operacional certa é capacidade de atendimento, não upsell generalizado.</div>
+      </div>
+      <div>
+        <h3>Normalização de fevereiro</h3>
+        <p class="note">Fevereiro caiu <b style="color:var(--cream)">-6,8%</b> vs. janeiro — um recuo pontual (efeito pós-início de ano) que distorce a leitura de tendência se não for isolado.</p>
+        <div class="chart-box"><canvas id="chartDecompFev"></canvas></div>
+        <div class="callout">Medindo a partir de <b>janeiro</b>, o crescimento até junho é de <b>+103,8%</b>. Medindo a partir do vale de <b>fevereiro</b>, o crescimento real da trajetória de alta é de <b>+118,6%</b>. A curva de crescimento "de verdade" começa em março, não em janeiro.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== BLOCO 3 ===================== -->
+  <div class="block-title"><div class="block-num">3</div><h2>Alavancas por dimensão</h2></div>
+  <p class="block-sub">Quem contribuiu com quanto do crescimento total (R$ 84,8k entre janeiro e junho) — por loja, faixa horária e categoria de produto.</p>
+
+  <div class="lever-grid">
+    <div class="lever-card">
+      <div class="tag">Por loja</div>
+      <h4>Contribuição ao crescimento</h4>
+      <div class="chart-box"><canvas id="chartLeverLoja"></canvas></div>
+      <div class="lever-headline neutral">~33% cada</div>
+      <p class="desc">As 3 lojas contribuem de forma quase idêntica (32,7% a 34,4%) — o crescimento é de rede, não de uma unidade puxando o resultado.</p>
+    </div>
+    <div class="lever-card">
+      <div class="tag">Por faixa horária</div>
+      <h4>Contribuição ao crescimento</h4>
+      <div class="chart-box"><canvas id="chartLeverHora"></canvas></div>
+      <div class="lever-headline">47,2%</div>
+      <p class="desc">A faixa da manhã (6h-10h) sozinha responde por quase metade de todo o crescimento em R$ — é a janela mais crítica para capacidade.</p>
+    </div>
+    <div class="lever-card">
+      <div class="tag">Por categoria</div>
+      <h4>Contribuição ao crescimento</h4>
+      <div class="chart-box"><canvas id="chartLeverCategoria"></canvas></div>
+      <div class="lever-headline">67,4%</div>
+      <p class="desc">Coffee (39,5%) e Tea (27,9%) somados explicam dois terços do crescimento total — concentração alta em 2 categorias.</p>
+    </div>
+  </div>
+
+  <!-- ===================== BLOCO 4 ===================== -->
+  <div class="block-title"><div class="block-num">4</div><h2>Oportunidades</h2></div>
+  <p class="block-sub">Ações priorizadas pelo Nível Acionável — mecanismos que a Operação controla diretamente, do mais para o menos acionável.</p>
+
+  <div class="opp-grid">
+    <div class="opp-card">
+      <div class="opp-head"><span class="opp-rank">01</span><span class="opp-level">Alto</span></div>
+      <h4>Redimensionar equipe e preparo para o pico das 7h–10h</h4>
+      <p>Essa janela concentra 47,2% do crescimento e 45,8% de todo o faturamento do período. É o maior mecanismo acionável identificado: escala, turnos e tempo de preparo podem ser ajustados diretamente pela Operação.</p>
+      <div class="opp-basis">Base: H7 (confirmada) + H1 (confirmada)</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-head"><span class="opp-rank">02</span><span class="opp-level">Alto</span></div>
+      <h4>Priorizar estoque e capacidade de preparo em Coffee e Tea</h4>
+      <p>As duas categorias somam 67,4% do crescimento em R$. Garantir disponibilidade de insumo e treinamento de baristas focado nelas tem efeito desproporcional no resultado.</p>
+      <div class="opp-basis">Base: H3 (confirmada)</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-head"><span class="opp-rank">03</span><span class="opp-level">Alto</span></div>
+      <h4>Padronizar script de sugestão de tamanho no caixa</h4>
+      <p>Tamanho Large custa até 60% mais que Small e só 15% dos clientes ainda escolhem Small — migrar essa fatia para Regular/Large é upsell de baixo esforço com mecanismo direto no ponto de venda.</p>
+      <div class="opp-basis">Base: H9 (confirmada)</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-head"><span class="opp-rank">04</span><span class="opp-level">Alto</span></div>
+      <h4>Dimensionar por tráfego, não por ticket médio</h4>
+      <p>Como o crescimento é 100% volume-driven, qualquer plano de capacidade (compras, escala, equipamento) deve ser dimensionado pela curva de transações esperadas — não por metas de ticket médio, que já se mostrou estável.</p>
+      <div class="opp-basis">Base: H1 (confirmada)</div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Painel de decomposição do faturamento · Rede de Cafeterias · Jan–Jun 2023</span>
+    <span>Próximo passo: Etapa 6 — Recomendações de negócio</span>
+  </footer>
+
+</div>
+
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#C9BBA8';
+Chart.defaults.borderColor = '#3D2F24';
+const CREAM = '#F2E9DC';
+const COFFEE = '#A9724F';
+const COFFEE_L = '#D9A876';
+const CONFIRM = '#6FA98A';
+const PARTIAL = '#D9A54A';
+const REFUTE = '#C46A5A';
+const GRID = { color:'#3D2F24' };
+
+const monthly = [
+  {m:'Jan', fat:81677.74, trans:17314, ticket:4.717},
+  {m:'Fev', fat:76145.19, trans:16359, ticket:4.655},
+  {m:'Mar', fat:98834.68, trans:21229, ticket:4.656},
+  {m:'Abr', fat:118941.08, trans:25335, ticket:4.695},
+  {m:'Mai', fat:156727.76, trans:33527, ticket:4.675},
+  {m:'Jun', fat:166485.88, trans:35352, ticket:4.709}
+];
+let acc=0; const cumulative = monthly.map(d=>{acc+=d.fat; return acc;});
+
+// Bloco 1: evolução mensal
+new Chart(document.getElementById('chartVisaoMensal'), {
+  type:'bar',
+  data:{ labels: monthly.map(d=>d.m),
+    datasets:[{label:'Faturamento', data: monthly.map(d=>d.fat), backgroundColor: monthly.map(d=> d.m==='Fev' ? REFUTE : COFFEE), borderRadius:5}] },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// Bloco 1: acumulado
+new Chart(document.getElementById('chartVisaoAcumulado'), {
+  type:'line',
+  data:{ labels: monthly.map(d=>d.m),
+    datasets:[{label:'Acumulado', data: cumulative, borderColor:COFFEE_L, backgroundColor:'rgba(217,168,118,0.15)', fill:true, tension:.3, pointRadius:4, pointBackgroundColor:COFFEE_L}] },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// Bloco 2: volume vs ticket
+new Chart(document.getElementById('chartDecompVolumeTicket'), {
+  data:{ labels: monthly.map(d=>d.m),
+    datasets:[
+      {type:'bar', label:'Transações', data: monthly.map(d=>d.trans), backgroundColor:COFFEE, yAxisID:'y', borderRadius:4},
+      {type:'line', label:'Ticket médio (R$)', data: monthly.map(d=>d.ticket), borderColor:COFFEE_L, backgroundColor:COFFEE_L, yAxisID:'y1', tension:.3, pointRadius:4}
+    ]},
+  options:{responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10, font:{size:11}}}},
+    scales:{
+      y:{position:'left', grid:GRID, ticks:{callback:v=>(v/1000)+'k'}},
+      y1:{position:'right', grid:{display:false}, min:0, max:6, ticks:{callback:v=>'R$'+v}}
+    }}
+});
+
+// Bloco 2: normalização fevereiro
+new Chart(document.getElementById('chartDecompFev'), {
+  type:'bar',
+  data:{ labels:['Jan (base)','Fev (vale)','Jun (topo)'],
+    datasets:[{label:'Faturamento', data:[81677.74, 76145.19, 166485.88], backgroundColor:[COFFEE_L, REFUTE, CONFIRM], borderRadius:6}] },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, x:{grid:{display:false}}}}
+});
+
+// Bloco 3: loja
+new Chart(document.getElementById('chartLeverLoja'), {
+  type:'bar',
+  data:{ labels:['Astoria',"Hell's Kitchen",'Lower Manhattan'],
+    datasets:[{label:'Contribuição R$', data:[27769.45, 29136.43, 27902.26], backgroundColor:[COFFEE_L, CONFIRM, COFFEE], borderRadius:5}] },
+  options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, y:{grid:{display:false}, ticks:{font:{size:10.5}}}}}
+});
+
+// Bloco 3: faixa horária
+new Chart(document.getElementById('chartLeverHora'), {
+  type:'bar',
+  data:{ labels:['Manhã (6-10h)','Meio-dia (11-14h)','Tarde/Noite (15-20h)'],
+    datasets:[{label:'Contribuição R$', data:[40010.91, 21533.37, 23263.86], backgroundColor:[CONFIRM,'rgba(201,187,168,0.3)','rgba(201,187,168,0.3)'], borderRadius:5}] },
+  options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, y:{grid:{display:false}, ticks:{font:{size:10}}}}}
+});
+
+// Bloco 3: categoria (top 5 + outras)
+new Chart(document.getElementById('chartLeverCategoria'), {
+  type:'bar',
+  data:{ labels:['Coffee','Tea','Bakery','Drinking\nChocolate','Coffee beans','Outras'],
+    datasets:[{label:'Contribuição R$', data:[33532.15, 23621.2, 9715.52, 8768.25, 4667.4, 4503.62], backgroundColor:['#6FA98A','#6FA98A','rgba(201,187,168,0.3)','rgba(201,187,168,0.3)','rgba(201,187,168,0.3)','rgba(201,187,168,0.3)'], borderRadius:5}] },
+  options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{x:{grid:GRID, ticks:{callback:v=>(v/1000)+'k'}}, y:{grid:{display:false}, ticks:{font:{size:10}}}}}
+});
+</script>
+</body>
+</html>
